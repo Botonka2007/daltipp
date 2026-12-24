@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DALTIPP PARTY — Retro-Modern Zenei Kvíz (1950–2026)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (játékos címek) & Rubik (tiszta projektor szöveg) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'Rubik', 'system-ui', 'sans-serif'],
+            sans: ['Rubik', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF7E8',
+            ink: '#171717',
+            hitCoral: '#FF4F7B',
+            hitSun: '#FFD43B',
+            hitMint: '#12D6A0',
+            hitSky: '#2EC4FF',
+            hitGrape: '#9B5DE5',
+            hitOrange: '#FF7F2A',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Vidám, meleg krém konfetti-társasjáték háttér */
+    body {
+      background-color: #FFF7E8;
+      background-image:
+        radial-gradient(#FFD43B 2.5px, transparent 2.5px),
+        radial-gradient(#FF4F7B 2px, transparent 2px),
+        radial-gradient(#12D6A0 2px, transparent 2px);
+      background-size: 96px 96px, 128px 128px, 112px 112px;
+      background-position: 0 0, 32px 48px, 64px 16px;
+      color: #171717;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Neo-brutalista társasjáték panelek és gombok */
+    .board-card {
+      background: #FFFFFF;
+      border: 3px solid #171717;
+      box-shadow: 6px 6px 0px #171717;
+    }
+
+    .board-card-sm {
+      background: #FFFFFF;
+      border: 3px solid #171717;
+      box-shadow: 4px 4px 0px #171717;
+    }
+
+    .btn-chunky {
+      border: 3px solid #171717;
+      box-shadow: 4px 4px 0px #171717;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.12s ease;
+    }
+    .btn-chunky:hover:not(:disabled) {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px #171717;
+      filter: brightness(1.03);
+    }
+    .btn-chunky:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #171717;
+    }
+
+    /* Szögletes, négyzetes DalTipp kártya (aspect-ratio 1:1) */
+    .daltipp-square {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      border: 4px solid #171717;
+      box-shadow: 8px 8px 0px #171717;
+    }
+
+    /* Rejtett (kitalálás fázis) retro csíkos kártyaminta */
+    .daltipp-mystery-bg {
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          #FF4F7B 0px,
+          #FF4F7B 18px,
+          #FF6B8E 18px,
+          #FF6B8E 36px
+        );
+    }
+
+    /* Forgó lemez a rejtett kártyán */
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .disc-spin {
+      animation: spinDisc 3.8s linear infinite;
+    }
+    .disc-paused {
+      animation-play-state: paused;
+    }
+
+    /* Equalizer sávok */
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.24); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqBounce 0.75s ease-in-out infinite;
+    }
+    .eq-paused .eq-bar {
+      animation-play-state: paused;
+      transform: scaleY(0.2);
+    }
+
+    /* 3D Kártyafordítás */
+    .perspective {
+      perspective: 1400px;
+    }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 6px;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Lebegő "+1 PONT! / +1 KÁRTYA!" animáció */
+    @keyframes popFloat {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 20px) scale(0.45) rotate(-8deg);
+      }
+      18% {
+        opacity: 1;
+        transform: translate(-50%, -18px) scale(1.18) rotate(3deg);
+      }
+      45% {
+        opacity: 1;
+        transform: translate(-50%, -44px) scale(1) rotate(-2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -135px) scale(1.08) rotate(4deg);
+      }
+    }
+    .floating-point-badge {
+      position: fixed;
+      left: 50%;
+      top: 44%;
+      z-index: 80;
+      pointer-events: none;
+      animation: popFloat 1.55s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    /* Kontroller fókusz keret */
+    .gp-focus {
+      outline: 4px solid #2EC4FF !important;
+      outline-offset: 3px;
+    }
+
+    /* Egyedi görgetősáv az idővonalhoz */
+    .timeline-scroll::-webkit-scrollbar {
+      height: 12px;
+    }
+    .timeline-scroll::-webkit-scrollbar-track {
+      background: #FFF0D4;
+      border: 2px solid #171717;
+      border-radius: 999px;
+    }
+    .timeline-scroll::-webkit-scrollbar-thumb {
+      background: #FF4F7B;
+      border: 2px solid #171717;
+      border-radius: 999px;
+    }
+
+    /* Retro slider */
+    input[type="range"].retro-range {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #FFE7B8;
+      border: 2.5px solid #171717;
+      height: 14px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].retro-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: #FF4F7B;
+      border: 3px solid #171717;
+      box-shadow: 2px 2px 0px #171717;
+      cursor: pointer;
+    }
+    input[type="range"].retro-range::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: #FF4F7B;
+      border: 3px solid #171717;
+      box-shadow: 2px 2px 0px #171717;
+      cursor: pointer;
+    }
+
+    /* Konfetti vászon */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 70;
+    }
+
+    /* Hibás válasz rázkódás */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake-wrong {
+      animation: shakeX 0.42s ease-in-out;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-hitSun selection:text-ink">
+  <!-- Konfetti vászon -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Toast értesítések (alert() helyett) -->
+  <div id="toastContainer" class="pointer-events-none fixed right-4 top-20 z-50 flex max-w-sm flex-col gap-2"></div>
+
+  <!-- FELSŐ FEJLÉC -->
+  <header class="sticky top-0 z-40 border-b-[3px] border-ink bg-hitSun">
+    <div class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-12 w-12 items-center justify-center rounded-md border-[3px] border-ink bg-hitCoral text-white shadow-[3px_3px_0px_#171717]">
+          <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="2.5"></circle>
+            <path d="M12 3a9 9 0 0 1 6.36 2.64"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="font-display text-2xl font-bold leading-none tracking-tight text-ink sm:text-3xl">
+            DALTIPP <span class="text-hitCoral">PARTY</span>
+          </div>
+          <div class="mt-0.5 text-xs font-extrabold uppercase tracking-wider text-ink/75">
+            1950–2026 • Társasjáték & Projektor Kiadás
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="deckStatusPill" class="hidden items-center gap-2 rounded-md border-[3px] border-ink bg-white px-3.5 py-1.5 text-xs font-extrabold text-ink shadow-[3px_3px_0px_#171717] sm:flex">
+          <span id="deckStatusDot" class="h-3 w-3 rounded-full border-2 border-ink bg-hitMint"></span>
+          <span id="deckStatusText">Pakli kész</span>
+        </div>
+
+        <button id="btnMuteSfx" type="button" title="Hangeffektek ki/be"
+          class="btn-chunky flex h-11 w-11 items-center justify-center rounded-md bg-white text-ink">
+          <svg id="sfxOnIcon" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="sfxOffIcon" class="hidden h-5 w-5 text-hitCoral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button id="btnBackToLobby" type="button"
+          class="btn-chunky hidden rounded-md bg-white px-4 py-2 font-display text-base font-bold text-ink">
+          ⟵ Menü
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- FŐ TARTALOM -->
+  <main class="mx-auto max-w-[1600px] px-4 pb-24 pt-6 sm:px-6">
+
+    <!-- ===================== 1. LOBBY / KEZDŐKÉPERNYŐ ===================== -->
+    <section id="lobbyScreen" class="space-y-6">
+      <div class="board-card rounded-xl p-6 sm:p-8">
+        <div class="grid gap-8 lg:grid-cols-12">
+          <!-- Bal: Mód, Pakli, Körszám -->
+          <div class="space-y-7 lg:col-span-7">
+            <div>
+              <span class="inline-block rounded-md border-2 border-ink bg-hitMint px-3 py-1 text-xs font-black uppercase tracking-wider text-ink">
+                Zenei Party Kvíz
+              </span>
+              <h1 class="mt-2 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+                Új játék indítása!
+              </h1>
+              <p class="mt-2 text-base font-medium text-ink/75">
+                Válassz játékmódot, zenei paklit (1950–2026) és állítsd be a csapatokat (egyedül is játszható!). A kitalálás közben minden rejtve marad — csak a zene szól!
+              </p>
+            </div>
+
+            <!-- 1. Játékmód -->
+            <div>
+              <div class="mb-3 font-display text-lg font-bold uppercase tracking-wide text-ink">
+                1. Játékmód választása
+              </div>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <button type="button" data-mode="timeline"
+                  class="mode-card btn-chunky rounded-lg bg-hitSky p-5 text-left text-ink">
+                  <div class="flex items-center justify-between">
+                    <span class="rounded border-2 border-ink bg-white px-2.5 py-0.5 text-xs font-black uppercase">KLASSZIKUS</span>
+                    <span class="text-3xl">🃏</span>
+                  </div>
+                  <h3 class="mt-3 font-display text-2xl font-bold">Idővonal</h3>
+                  <p class="mt-1 text-sm font-medium text-ink/85">
+                    Minden csapat kap 1 kezdő évszámot. Helyezd el az új dalt jó helyre — vagy egy ugyanolyan évű kártya alá!
+                  </p>
+                </button>
+
+                <button type="button" data-mode="target"
+                  class="mode-card btn-chunky rounded-lg bg-white p-5 text-left text-ink">
+                  <div class="flex items-center justify-between">
+                    <span class="rounded border-2 border-ink bg-hitCoral px-2.5 py-0.5 text-xs font-black uppercase text-white">PONTOZÓS</span>
+                    <span class="text-3xl">🎯</span>
+                  </div>
+                  <h3 class="mt-3 font-display text-2xl font-bold">Céltábla</h3>
+                  <p class="mt-1 text-sm font-medium text-ink/75">
+                    Minden csapat tippel egy évszámot (1950–2026). Aki közelebb van, 1 pontot kap; holtversenynél a pont oszlik!
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Pakli -->
+            <div>
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <span class="font-display text-lg font-bold uppercase tracking-wide text-ink">
+                  2. Zenei pakli (200+ dal célonként)
+                </span>
+                <span class="rounded border-2 border-ink bg-cream px-2.5 py-0.5 text-xs font-bold text-ink">
+                  Ingyenes iTunes előnézet
+                </span>
+              </div>
+              <div id="deckGrid" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <!-- JS tölti ki -->
+              </div>
+            </div>
+
+            <!-- 3. Játék hossza -->
+            <div>
+              <div class="mb-3 font-display text-lg font-bold uppercase tracking-wide text-ink">
+                3. Körök száma (kör / csapat)
+              </div>
+              <div class="flex flex-wrap gap-3">
+                <button type="button" data-rounds="5" class="round-btn btn-chunky rounded-md bg-white px-5 py-2.5 font-display text-lg font-bold text-ink">5 kör</button>
+                <button type="button" data-rounds="8" class="round-btn btn-chunky rounded-md bg-white px-5 py-2.5 font-display text-lg font-bold text-ink">8 kör</button>
+                <button type="button" data-rounds="10" class="round-btn btn-chunky rounded-md bg-hitSun px-5 py-2.5 font-display text-lg font-bold text-ink">10 kör</button>
+                <button type="button" data-rounds="15" class="round-btn btn-chunky rounded-md bg-white px-5 py-2.5 font-display text-lg font-bold text-ink">15 kör</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jobb: Csapatok -->
+          <div class="flex flex-col justify-between gap-6 lg:col-span-5">
+            <div class="rounded-lg border-[3px] border-ink bg-cream p-5 sm:p-6">
+              <div class="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 class="font-display text-2xl font-bold text-ink">Csapatok</h2>
+                  <p class="text-xs font-semibold text-ink/65">1–6 csapat / játékos • Név és vidám szín</p>
+                </div>
+                <button id="btnAddTeam" type="button"
+                  class="btn-chunky rounded-md bg-hitMint px-4 py-2 font-display text-base font-bold text-ink">
+                  + Csapat
+                </button>
+              </div>
+
+              <div id="teamsEditorList" class="space-y-3">
+                <!-- JS tölti ki -->
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <button id="btnStartGame" type="button"
+                class="btn-chunky flex w-full items-center justify-center gap-3 rounded-lg bg-hitCoral px-8 py-5 font-display text-3xl font-bold text-white">
+                <span>JÁTÉK INDÍTÁSA</span>
+                <svg class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z"></path>
+                </svg>
+              </button>
+              <p class="text-center text-xs font-semibold text-ink/70">
+                Indítás után a pakli azonnal elérhető, és a háttérben tovább töltődik 200+ egyedi dalig.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. JÁTÉK KÉPERNYŐ ===================== -->
+    <section id="gameScreen" class="hidden space-y-6">
+      <!-- Felső eredményjelző -->
+      <div id="scoreboardBar" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <!-- JS tölti ki -->
+      </div>
+
+      <div class="grid items-start gap-6 xl:grid-cols-12">
+        <!-- Bal: Szögletes, négyzetes (1:1) DalTipp kártya + lejátszó vezérlők -->
+        <div class="flex flex-col items-center gap-4 xl:col-span-4">
+          <div class="flex w-full max-w-[390px] items-center justify-between">
+            <span id="roundBadge" class="rounded-md border-[3px] border-ink bg-hitSun px-3.5 py-1 font-display text-base font-bold text-ink shadow-[3px_3px_0px_#171717]">
+              1 / 10. kör
+            </span>
+            <span id="deckNameBadge" class="rounded-md border-[3px] border-ink bg-white px-3 py-1 text-xs font-black uppercase tracking-wider text-ink shadow-[3px_3px_0px_#171717]">
+              Mindent bele
+            </span>
+          </div>
+
+          <!-- Négyzetes 3D forgatható DalTipp kártya -->
+          <div class="perspective w-full max-w-[390px]">
+            <div id="revealCardInner" class="flip-inner">
+              <!-- ELŐLAP / REJTETT OLDAL (Szigorúan semmi előadó, cím vagy évszám!) -->
+              <div class="flip-face daltipp-square daltipp-mystery-bg flex flex-col items-center justify-between p-6 text-center">
+                <div class="flex w-full items-center justify-between">
+                  <span class="rounded border-2 border-ink bg-hitSun px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-ink">
+                    Rejtett dal
+                  </span>
+                  <span class="text-2xl font-black text-white drop-shadow-[2px_2px_0px_#171717]">♪</span>
+                </div>
+
+                <!-- Forgó bakelit + kérdőjel -->
+                <div class="relative flex flex-col items-center justify-center">
+                  <div id="vinylDisc" class="disc-spin disc-paused flex h-44 w-44 items-center justify-center rounded-full border-[4px] border-ink bg-[#1E1E24] shadow-[0_6px_0_rgba(23,23,23,0.45)] sm:h-48 sm:w-48">
+                    <div class="flex h-20 w-20 flex-col items-center justify-center rounded-full border-[3px] border-ink bg-hitSun">
+                      <span class="font-display text-4xl font-bold leading-none text-ink">?</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Hanghullám jelző -->
+                <div class="w-full rounded-md border-[3px] border-ink bg-white px-4 py-2.5 shadow-[3px_3px_0px_#171717]">
+                  <div id="eqContainer" class="eq-paused flex h-7 items-end justify-center gap-1.5">
+                    <div class="eq-bar h-full w-2.5 rounded-sm border border-ink bg-hitCoral" style="animation-delay:0.0s"></div>
+                    <div class="eq-bar h-full w-2.5 rounded-sm border border-ink bg-hitSun" style="animation-delay:0.18s"></div>
+                    <div class="eq-bar h-full w-2.5 rounded-sm border border-ink bg-hitMint" style="animation-delay:0.08s"></div>
+                    <div class="eq-bar h-full w-2.5 rounded-sm border border-ink bg-hitSky" style="animation-delay:0.28s"></div>
+                    <div class="eq-bar h-full w-2.5 rounded-sm border border-ink bg-hitGrape" style="animation-delay:0.14s"></div>
+                    <div class="eq-bar h-full w-2.5 rounded-sm border border-ink bg-hitOrange" style="animation-delay:0.32s"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- HÁTLAP / FELFEDETT DALTIPP KÁRTYA (Nagy évszám középen, cím felül, előadó alul) -->
+              <div id="revealCardFace" class="flip-face flip-back daltipp-square flex flex-col items-center justify-between bg-white p-6 text-center">
+                <!-- Felső színes csík + ítélet -->
+                <div class="w-full space-y-2">
+                  <div id="revealTopStripe" class="h-3 w-full rounded-sm border-2 border-ink bg-hitMint"></div>
+                  <div class="flex items-center justify-between">
+                    <span id="revealVerdictBadge" class="rounded border-2 border-ink bg-hitMint px-2.5 py-0.5 text-xs font-black uppercase text-ink">
+                      FELFEDÉS
+                    </span>
+                    <span id="revealBonusTag" class="text-xs font-black uppercase text-ink/70">DALTIPP</span>
+                  </div>
+                  <h2 id="revealTitle" class="line-clamp-2 font-display text-xl font-bold leading-tight text-ink sm:text-2xl">
+                    Dal címe
+                  </h2>
+                </div>
+
+                <!-- Óriási évszám középen -->
+                <div id="revealYearPill" class="my-1 font-display text-7xl font-bold leading-none tracking-tight text-ink sm:text-8xl">
+                  1984
+                </div>
+
+                <!-- Előadó alul -->
+                <div class="w-full border-t-[3px] border-ink pt-3">
+                  <p id="revealArtist" class="truncate font-display text-xl font-bold text-hitCoral sm:text-2xl">
+                    Előadó neve
+                  </p>
+                  <p id="revealDetailsText" class="mt-1 text-xs font-bold text-ink/70">
+                    Eredmény
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lejátszó vezérlődoboz -->
+          <div class="board-card-sm w-full max-w-[390px] rounded-lg p-4">
+            <div class="flex items-center gap-2.5">
+              <button id="btnPlayPause" type="button"
+                class="btn-chunky flex flex-1 items-center justify-center gap-2 rounded-md bg-hitMint px-4 py-3 font-display text-xl font-bold text-ink">
+                <svg id="playIcon" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="pauseIcon" class="hidden h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                <span id="playPauseLabel">Lejátszás</span>
+              </button>
+              <button id="btnRestartTrack" type="button" title="Újraindítás"
+                class="btn-chunky flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-hitSun text-ink">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Haladási sáv -->
+            <div class="mt-3 h-3 w-full overflow-hidden rounded-full border-2 border-ink bg-cream">
+              <div id="audioProgressFill" class="h-full w-0 bg-hitCoral transition-all duration-150"></div>
+            </div>
+
+            <!-- Hangerő -->
+            <div class="mt-3 flex items-center gap-3">
+              <span class="text-xs font-black uppercase text-ink/70">Hangerő</span>
+              <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.85" class="retro-range w-full" />
+            </div>
+            <p id="audioStatusText" class="mt-2 text-center text-xs font-bold text-ink/65">
+              Play / Space / Y: Zene indítása
+            </p>
+          </div>
+        </div>
+
+        <!-- Jobb: Aktív játékmód -->
+        <div class="xl:col-span-8">
+          <!-- A) IDŐVONAL MÓD -->
+          <div id="timelineModePanel" class="board-card hidden flex-col justify-between rounded-xl p-6">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span class="text-xs font-black uppercase tracking-wider text-ink/60">Soron következő csapat</span>
+                  <h2 id="activeTeamNameTimeline" class="mt-0.5 flex items-center gap-3 font-display text-3xl font-bold text-ink sm:text-4xl">
+                    <span id="activeTeamDotTimeline" class="h-6 w-6 rounded-md border-[3px] border-ink"></span>
+                    <span>1. Csapat</span>
+                  </h2>
+                </div>
+                <div class="rounded-md border-[3px] border-ink bg-cream px-4 py-2 text-right shadow-[3px_3px_0px_#171717]">
+                  <div class="text-xs font-black uppercase text-ink/60">Tippelés</div>
+                  <div class="text-sm font-extrabold text-ink">Kattints a <span class="text-hitCoral">+</span> résre vagy egy kártyára (=)</div>
+                </div>
+              </div>
+
+              <!-- Idővonal pálya -->
+              <div class="mt-6 rounded-lg border-[3px] border-ink bg-cream p-4">
+                <div class="mb-3 flex items-center justify-between text-xs font-black uppercase tracking-wider text-ink/70">
+                  <span>← Régebbi</span>
+                  <span>Azonos év = kártya alá helyezve</span>
+                  <span>Újabb →</span>
+                </div>
+                <div id="timelineTrack" class="timeline-scroll flex items-start gap-3 overflow-x-auto pb-4 pt-2">
+                  <!-- JS tölti ki -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Visszajelzés banner tippelés után -->
+            <div id="timelineFeedbackBanner" class="mt-5 hidden rounded-lg border-[3px] border-ink px-5 py-3 text-center font-display text-xl font-bold shadow-[4px_4px_0px_#171717]">
+              <!-- JS tölti ki -->
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <div id="timelineSelectionHint" class="text-base font-bold text-ink">
+                Kiválasztott hely: <span class="text-hitCoral">—</span>
+              </div>
+              <div class="flex gap-3">
+                <button id="btnConfirmTimeline" type="button"
+                  class="btn-chunky rounded-lg bg-hitMint px-7 py-3.5 font-display text-xl font-bold text-ink">
+                  Beillesztés & Felfedés!
+                </button>
+                <button id="btnNextTimeline" type="button"
+                  class="btn-chunky hidden rounded-lg bg-hitSky px-7 py-3.5 font-display text-xl font-bold text-ink">
+                  Következő kör →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- B) CÉLTÁBLA MÓD -->
+          <div id="targetModePanel" class="board-card hidden flex-col justify-between rounded-xl p-6">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span class="rounded border-2 border-ink bg-hitCoral px-2 py-0.5 text-xs font-black uppercase text-white">Céltábla mód</span>
+                  <h2 class="mt-1 font-display text-3xl font-bold text-ink">
+                    Tippeljetek évszámot! (1950–2026)
+                  </h2>
+                </div>
+                <div class="rounded-md border-[3px] border-ink bg-hitSun px-3.5 py-2 text-xs font-black text-ink">
+                  Holtversenynél a pont<br />egyenlően oszlik!
+                </div>
+              </div>
+
+              <div id="targetGuessesGrid" class="mt-5 grid gap-4 sm:grid-cols-2">
+                <!-- JS tölti ki -->
+              </div>
+
+              <div id="targetRoundResults" class="mt-5 hidden rounded-lg border-[3px] border-ink bg-cream p-4">
+                <!-- JS tölti ki -->
+              </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
+              <button id="btnRevealTarget" type="button"
+                class="btn-chunky rounded-lg bg-hitSun px-8 py-4 font-display text-xl font-bold text-ink">
+                Tippek Felfedése!
+              </button>
+              <button id="btnNextTarget" type="button"
+                class="btn-chunky hidden rounded-lg bg-hitSky px-8 py-4 font-display text-xl font-bold text-ink">
+                Következő kör →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. VÉGEREDMÉNY ===================== -->
+    <section id="resultsScreen" class="hidden">
+      <div class="board-card mx-auto max-w-4xl rounded-xl p-8 text-center sm:p-10">
+        <div class="text-6xl">🏆</div>
+        <h1 class="mt-2 font-display text-4xl font-bold text-ink sm:text-5xl">
+          Végeredmény!
+        </h1>
+        <p class="mt-2 text-lg font-semibold text-ink/70">
+          Gratulálunk a fantasztikus zenei játékhoz!
+        </p>
+
+        <div id="finalRankingList" class="mt-8 space-y-3 text-left">
+          <!-- JS tölti ki -->
+        </div>
+
+        <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <button id="btnPlayAgain" type="button"
+            class="btn-chunky rounded-lg bg-hitCoral px-8 py-4 font-display text-xl font-bold text-white">
+            Új játék ugyanezzel a csapattal
+          </button>
+          <button id="btnResultsToLobby" type="button"
+            class="btn-chunky rounded-lg bg-hitSun px-8 py-4 font-display text-xl font-bold text-ink">
+            Vissza a menübe
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Alsó kontroller sáv -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 border-t-[3px] border-ink bg-white">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs font-bold text-ink sm:px-6">
+      <div class="flex items-center gap-2">
+        <span id="gpStatusDot" class="h-3 w-3 rounded-full border-2 border-ink bg-slate-300"></span>
+        <span id="gpStatusText">Kontroller: nincs csatlakoztatva (nyomj meg egy gombot)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-[11px]">
+        <span><kbd class="rounded border-2 border-ink bg-hitSun px-1.5 py-0.5">←/→</kbd> / <kbd class="rounded border-2 border-ink bg-hitSun px-1.5 py-0.5">D-Pad</kbd> Léptetés</span>
+        <span><kbd class="rounded border-2 border-ink bg-hitMint px-1.5 py-0.5">Enter</kbd> / <kbd class="rounded border-2 border-ink bg-hitMint px-1.5 py-0.5">A</kbd> Jóváhagyás</span>
+        <span><kbd class="rounded border-2 border-ink bg-hitSky px-1.5 py-0.5">Space</kbd> / <kbd class="rounded border-2 border-ink bg-hitSky px-1.5 py-0.5">Y</kbd> Play/Pause</span>
+        <span><kbd class="rounded border-2 border-ink bg-hitCoral px-1.5 py-0.5 text-white">Esc</kbd> / <kbd class="rounded border-2 border-ink bg-hitCoral px-1.5 py-0.5 text-white">B</kbd> Vissza</span>
+      </div>
+    </div>
+  </footer>
+
+  <audio id="audioPlayer" preload="auto" crossorigin="anonymous"></audio>
+
+  <script>
+    /*************************************************************************
+     * 1. KONFIGURÁCIÓ & PAKLIK (200+ DAL CÉLONKÉNT)
+     *************************************************************************/
+    const TEAM_COLORS = ['#FF4F7B', '#2EC4FF', '#12D6A0', '#FFD43B', '#9B5DE5', '#FF7F2A'];
+    const CARD_ACCENTS = ['#FF4F7B', '#2EC4FF', '#12D6A0', '#FFD43B', '#9B5DE5', '#FF7F2A'];
+
+    const DECKS = [
+      {
+        id: 'all',
+        name: 'Mindent bele',
+        years: '1950–2026',
+        minYear: 1950,
+        maxYear: 2026,
+        emoji: '🌍',
+        color: '#2EC4FF',
+        desc: 'Világslágerek 1950-től napjainkig minden műfajból.',
+        queries: [
+          'Elvis Presley', 'The Beatles', 'Chuck Berry', 'Frank Sinatra', 'ABBA', 'Queen',
+          'Michael Jackson', 'Madonna', 'Whitney Houston', 'Prince', 'David Bowie', 'Elton John',
+          'Bee Gees', 'Boney M', 'Fleetwood Mac', 'Eagles', 'Pink Floyd', 'Bob Marley',
+          'Stevie Wonder', 'Cyndi Lauper', 'George Michael', 'Bon Jovi', 'Guns N Roses', 'Nirvana',
+          'Oasis', 'Spice Girls', 'Backstreet Boys', 'Britney Spears', 'Eminem', 'Rihanna',
+          'Beyonce', 'Coldplay', 'Daft Punk', 'Shakira', 'Lady Gaga', 'Adele',
+          'Ed Sheeran', 'Bruno Mars', 'Taylor Swift', 'The Weeknd', 'Dua Lipa', 'Billie Eilish',
+          'Harry Styles', 'Miley Cyrus', 'Olivia Rodrigo', 'Sabrina Carpenter', 'Chappell Roan', 'SZA',
+          'Maroon 5', 'Katy Perry', 'Justin Timberlake', 'Alicia Keys', 'Usher', 'Linkin Park',
+          'Red Hot Chili Peppers', 'Depeche Mode', 'Modern Talking', 'a-ha', 'Toto', 'Phil Collins',
+          'Sade', 'Tina Turner', 'Cher', 'Roxette', 'Ace of Base', 'No Doubt', 'OutKast', 'Gorillaz'
+        ],
+      },
+      {
+        id: 'hungarian',
+        name: 'Csak Magyar',
+        years: '1950–2026',
+        minYear: 1950,
+        maxYear: 2026,
+        emoji: '🇭🇺',
+        color: '#FF4F7B',
+        desc: 'Hazai legendák, retro slágerek és modern magyar kedvencek.',
+        queries: [
+          'Omega', 'LGT Locomotiv GT', 'Illes', 'Neoton Familia', 'Edda Muvek', 'Piramis',
+          'Demjen Ferenc', 'Koncz Zsuzsa', 'Kovacs Kati', 'Máté Péter', 'Szécsi Pál', 'Cserhati Zsuzsa',
+          'Karady Katalin', 'Hungaria', 'Dolly Roll', 'R-GO', 'Első Emelet', 'Bikini',
+          'Republic', 'Kispál és a Borz', 'Quimby', 'Tankcsapda', 'Ákos', 'Zorán',
+          'Presser Gábor', 'Caramel', 'Magna Cum Laude', 'Halott Pénz', 'Wellhello', 'Punnany Massif',
+          'Irie Maffia', 'Margaret Island', 'Blahalouisiana', 'Carson Coma', 'Krúbi', 'Beton.Hofi',
+          'Azahriah', 'DESH', 'Valmar', 'T. Danny', 'Dzsúdló', 'Pogány Induló',
+          'Kowalsky meg a Vega', 'Rúzsa Magdi', 'Majka', 'Curtis', 'Follow The Flow', 'Honeybeast',
+          'Vad Fruttik', '30Y', 'Hooligans', 'Ossian', 'Pokolgép', 'Korda György', 'Zalatnay Sarolta'
+        ],
+      },
+      {
+        id: 'electronic',
+        name: 'Csak Elektronikus',
+        years: '1970–2026',
+        minYear: 1970,
+        maxYear: 2026,
+        emoji: '🎧',
+        color: '#9B5DE5',
+        desc: 'Szinti-pop, eurodance, house, techno, EDM és drum & bass.',
+        queries: [
+          'Daft Punk', 'Kraftwerk', 'Jean-Michel Jarre', 'Giorgio Moroder', 'New Order', 'Depeche Mode',
+          'Pet Shop Boys', 'The Prodigy', 'The Chemical Brothers', 'Fatboy Slim', 'Moby', 'Faithless',
+          'Darude', 'Eiffel 65', 'Gigi D Agostino', 'Scooter', 'Tiesto', 'Armin van Buuren',
+          'David Guetta', 'Calvin Harris', 'Avicii', 'Swedish House Mafia', 'Deadmau5', 'Skrillex',
+          'Martin Garrix', 'Kygo', 'Alan Walker', 'Zedd', 'Disclosure', 'Flume',
+          'Fred again', 'Peggy Gou', 'Fisher', 'Robin Schulz', 'Lost Frequencies', 'Alok',
+          'Purple Disco Machine', 'Kungs', 'Bicep', 'Pendulum', 'Chase and Status', 'Rudimental',
+          'Major Lazer', 'DJ Snake', 'Marshmello', 'Clean Bandit', 'Jonas Blue', 'Joel Corry'
+        ],
+      },
+      {
+        id: 'rockpop',
+        name: 'Rock & Pop Klasszikusok',
+        years: '1950–2026',
+        minYear: 1950,
+        maxYear: 2026,
+        emoji: '🎸',
+        color: '#FFD43B',
+        desc: 'Időtlen gitárriffek, stadionhimnuszok és popikonok.',
+        queries: [
+          'The Rolling Stones', 'Led Zeppelin', 'AC DC', 'Queen', 'Pink Floyd', 'The Who',
+          'Jimi Hendrix', 'The Doors', 'Creedence Clearwater Revival', 'Black Sabbath', 'Deep Purple', 'Aerosmith',
+          'Journey', 'Boston', 'Toto', 'Dire Straits', 'U2', 'The Police',
+          'Bruce Springsteen', 'Bryan Adams', 'Bon Jovi', 'Metallica', 'Guns N Roses', 'Scorpions',
+          'Van Halen', 'Def Leppard', 'R.E.M.', 'Radiohead', 'Pearl Jam', 'Foo Fighters',
+          'Green Day', 'Blink-182', 'The Killers', 'Arctic Monkeys', 'Muse', 'Imagine Dragons',
+          'ABBA', 'Michael Jackson', 'Madonna', 'Whitney Houston', 'Elton John', 'Billy Joel',
+          'Phil Collins', 'Fleetwood Mac', 'Blondie', 'Heart', 'Pat Benatar', 'Eurythmics'
+        ],
+      },
+      {
+        id: 'modern2000',
+        name: '2000-től napjainkig',
+        years: '2000–2026',
+        minYear: 2000,
+        maxYear: 2026,
+        emoji: '✨',
+        color: '#12D6A0',
+        desc: 'Az ezredforduló legnagyobb slágereitől a legfrissebb kedvencekig.',
+        queries: [
+          'Eminem', 'Britney Spears', 'Nelly Furtado', 'Justin Timberlake', 'Rihanna', 'Beyonce',
+          'Katy Perry', 'Lady Gaga', 'Adele', 'Coldplay', 'Maroon 5', 'Black Eyed Peas',
+          'Amy Winehouse', 'Alicia Keys', 'Usher', 'Sean Paul', 'Pitbull', 'Flo Rida',
+          'Ke$ha', 'Bruno Mars', 'Taylor Swift', 'One Direction', 'Ed Sheeran', 'Sam Smith',
+          'Sia', 'Shawn Mendes', 'Ariana Grande', 'The Weeknd', 'Dua Lipa', 'Billie Eilish',
+          'Post Malone', 'Drake', 'Kendrick Lamar', 'Travis Scott', 'Doja Cat', 'Lil Nas X',
+          'Harry Styles', 'Olivia Rodrigo', 'Miley Cyrus', 'Sabrina Carpenter', 'Tate McRae', 'Benson Boone',
+          'Teddy Swims', 'Hozier', 'Lana Del Rey', 'Macklemore', 'Pharrell Williams', 'OneRepublic'
+        ],
+      },
+    ];
+
+    /*************************************************************************
+     * 2. JÁTÉK ÁLLAPOT
+     *************************************************************************/
+    const state = {
+      screen: 'lobby',
+      mode: 'timeline',
+      deckId: 'all',
+      roundsPerTeam: 10,
+      teams: [
+        { id: 1, name: 'Piros Párducok', color: TEAM_COLORS[0], score: 0, timeline: [], guess: 1995 },
+        { id: 2, name: 'Kék Villámok', color: TEAM_COLORS[1], score: 0, timeline: [], guess: 1990 },
+      ],
+      deckTracks: [],
+      usedTrackIds: new Set(),
+      deckLoading: false,
+      currentTrack: null,
+      roundIndex: 0,
+      activeTeamIndex: 0,
+      revealed: false,
+      lastTimelineResult: null,
+      timelineChoice: { type: 'gap', index: 0 },
+      targetFocusTeamIndex: 0,
+      sfxMuted: false,
+    };
+
+    /*************************************************************************
+     * 3. WEB AUDIO API HANGEFFEKTEK
+     *************************************************************************/
+    const sfx = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tone(freq, dur = 0.12, type = 'triangle', gain = 0.12, delay = 0) {
+        if (state.sfxMuted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(gain, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      },
+      click() { this.tone(620, 0.055, 'triangle', 0.08); },
+      flip() { this.tone(360, 0.08, 'sine', 0.09); this.tone(540, 0.09, 'sine', 0.08, 0.05); },
+      correct() {
+        this.tone(523.25, 0.14, 'triangle', 0.16, 0);
+        this.tone(659.25, 0.14, 'triangle', 0.16, 0.09);
+        this.tone(783.99, 0.24, 'triangle', 0.17, 0.18);
+        this.tone(1046.5, 0.42, 'sine', 0.18, 0.28);
+      },
+      wrong() {
+        this.tone(240, 0.2, 'sawtooth', 0.1, 0);
+        this.tone(175, 0.34, 'sawtooth', 0.1, 0.14);
+      },
+      fanfare() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, 0.35, 'triangle', 0.15, i * 0.1));
+      },
+    };
+
+    /*************************************************************************
+     * 4. KONFETTI & LEBEGŐ "+1 PONT!" ANIMÁCIÓ
+     *************************************************************************/
+    const confetti = {
+      canvas: null,
+      ctx: null,
+      particles: [],
+      raf: null,
+      init() {
+        this.canvas = document.getElementById('confettiCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      },
+      resize() {
+        if (!this.canvas) return;
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      },
+      burst(count = 140) {
+        const colors = ['#FF4F7B', '#FFD43B', '#12D6A0', '#2EC4FF', '#9B5DE5', '#FF7F2A'];
+        for (let i = 0; i < count; i++) {
+          this.particles.push({
+            x: window.innerWidth * (0.2 + Math.random() * 0.6),
+            y: window.innerHeight * 0.38,
+            vx: (Math.random() - 0.5) * 16,
+            vy: -Math.random() * 15 - 5,
+            size: Math.random() * 10 + 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.28,
+            life: 1,
+            decay: Math.random() * 0.008 + 0.007,
+          });
+        }
+        if (!this.raf) this.loop();
+      },
+      loop() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.particles = this.particles.filter(p => p.life > 0);
+        for (const p of this.particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35;
+          p.rot += p.vrot;
+          p.life -= p.decay;
+          this.ctx.save();
+          this.ctx.globalAlpha = Math.max(0, p.life);
+          this.ctx.translate(p.x, p.y);
+          this.ctx.rotate(p.rot);
+          this.ctx.fillStyle = p.color;
+          this.ctx.strokeStyle = '#171717';
+          this.ctx.lineWidth = 1.5;
+          this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          this.ctx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          this.ctx.restore();
+        }
+        this.raf = this.particles.length > 0 ? requestAnimationFrame(() => this.loop()) : null;
+      },
+    };
+
+    function spawnFloatingPoint(text, teamColor) {
+      const el = document.createElement('div');
+      el.className = 'floating-point-badge rounded-lg border-[4px] border-ink px-7 py-3 font-display text-4xl font-bold text-ink shadow-[8px_8px_0px_#171717] sm:text-5xl';
+      el.style.backgroundColor = teamColor || '#FFD43B';
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1600);
+    }
+
+    function showToast(msg, bg = '#FFFFFF') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto rounded-md border-[3px] border-ink px-4 py-2.5 font-display text-sm font-bold text-ink shadow-[4px_4px_0px_#171717] transition-all duration-300';
+      el.style.backgroundColor = bg;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(16px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    /*************************************************************************
+     * 5. ITUNES SEARCH API — 200+ DALOS PAKLIGENERÁTOR
+     *************************************************************************/
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function updateDeckStatus(text, dotColor = '#12D6A0') {
+      const pill = document.getElementById('deckStatusPill');
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      document.getElementById('deckStatusDot').style.backgroundColor = dotColor;
+      document.getElementById('deckStatusText').textContent = text;
+    }
+
+    async function fetchItunesQuery(term, limit = 10) {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=${limit}&country=HU`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`iTunes HTTP ${res.status}`);
+      const data = await res.json();
+      return (data && data.results) ? data.results : [];
+    }
+
+    async function loadDeckTracks(deckId, minNeeded = 10, targetCount = 210) {
+      const deck = DECKS.find(d => d.id === deckId) || DECKS[0];
+      state.deckTracks = [];
+      state.usedTrackIds = new Set();
+      state.deckLoading = true;
+      updateDeckStatus(`Betöltés: 0 / ${targetCount}+ dal...`, '#FFD43B');
+
+      // 1. Próbáljuk először a helyi music/catalog.json fájlt (a Python letöltő kimenete)
+      try {
+        const localRes = await fetch('./music/catalog.json', { cache: 'no-store' });
+        if (localRes.ok) {
+          const catalog = await localRes.json();
+          const localTracks = Array.isArray(catalog[deckId]) ? catalog[deckId] : [];
+          if (localTracks.length > 0) {
+            state.deckTracks = shuffleArray(localTracks.map((t, i) => ({
+              ...t,
+              id: t.id || `local-${deckId}-${i}`,
+              accent: t.accent || CARD_ACCENTS[i % CARD_ACCENTS.length],
+            })));
+            state.deckLoading = false;
+            updateDeckStatus(`Helyi pakli: ${state.deckTracks.length} dal`, '#12D6A0');
+            showToast(`Offline mód: ${state.deckTracks.length} dal betöltve a music/ mappából!`, '#12D6A0');
+            return;
+          }
+        }
+      } catch (err) {
+        console.info('Helyi music/catalog.json nem elérhető, online betöltés indul...', err);
+      }
+
+      const seenKeys = new Set();
+      const queries = shuffleArray(deck.queries);
+
+      const processResults = (results) => {
+        for (const item of results) {
+          if (!item.previewUrl || !item.releaseDate || !item.trackName || !item.artistName) continue;
+          const year = parseInt(item.releaseDate.slice(0, 4), 10);
+          if (isNaN(year) || year < deck.minYear || year > deck.maxYear) continue;
+          const key = `${item.artistName.toLowerCase().trim()}__${item.trackName.toLowerCase().trim()}`;
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+          state.deckTracks.push({
+            id: item.trackId || key,
+            title: item.trackName,
+            artist: item.artistName,
+            year,
+            previewUrl: item.previewUrl,
+            accent: CARD_ACCENTS[state.deckTracks.length % CARD_ACCENTS.length],
+          });
+        }
+      };
+
+      let idx = 0;
+      while (idx < queries.length && state.deckTracks.length < minNeeded) {
+        const batch = queries.slice(idx, idx + 4);
+        idx += 4;
+        try {
+          const settled = await Promise.allSettled(batch.map(q => fetchItunesQuery(q, 12)));
+          for (const s of settled) {
+            if (s.status === 'fulfilled') processResults(s.value);
+          }
+          updateDeckStatus(`Betöltés: ${state.deckTracks.length} / ${targetCount}+ dal...`, '#FFD43B');
+        } catch (err) {
+          console.warn('iTunes batch hiba:', err);
+        }
+      }
+
+      if (state.deckTracks.length === 0) {
+        const fallbackTracks = [
+          { title: 'Bohemian Rhapsody', artist: 'Queen', year: 1975 },
+          { title: 'Billie Jean', artist: 'Michael Jackson', year: 1982 },
+          { title: 'Dancing Queen', artist: 'ABBA', year: 1976 },
+          { title: 'Take On Me', artist: 'a-ha', year: 1984 },
+          { title: 'Smells Like Teen Spirit', artist: 'Nirvana', year: 1991 },
+          { title: 'One More Time', artist: 'Daft Punk', year: 2000 },
+          { title: 'Gyöngyhajú lány', artist: 'Omega', year: 1969 },
+          { title: 'Rolling in the Deep', artist: 'Adele', year: 2010 },
+          { title: 'Blinding Lights', artist: 'The Weeknd', year: 2019 },
+          { title: 'Espresso', artist: 'Sabrina Carpenter', year: 2024 },
+          { title: 'Johnny B. Goode', artist: 'Chuck Berry', year: 1958 },
+          { title: 'Hey Jude', artist: 'The Beatles', year: 1968 },
+          { title: 'Hotel California', artist: 'Eagles', year: 1976 },
+          { title: 'Uptown Funk', artist: 'Mark Ronson & Bruno Mars', year: 2014 },
+        ];
+        state.deckTracks = shuffleArray(fallbackTracks).map((t, i) => ({
+          id: `fb-${deckId}-${i}`,
+          title: t.title,
+          artist: t.artist,
+          year: t.year,
+          previewUrl: '',
+          accent: CARD_ACCENTS[i % CARD_ACCENTS.length],
+        }));
+        state.deckLoading = false;
+        updateDeckStatus(`Tartalék pakli: ${state.deckTracks.length} dal`, '#FFD43B');
+        showToast('Az iTunes API nem elérhető itt — tartalék paklival indult a játék!', '#FFD43B');
+        return;
+      }
+
+      state.deckTracks = shuffleArray(state.deckTracks);
+      updateDeckStatus(`Kész: ${state.deckTracks.length} dal`, '#12D6A0');
+
+      (async () => {
+        while (idx < queries.length && state.deckTracks.length < targetCount && state.deckId === deckId) {
+          const batch = queries.slice(idx, idx + 3);
+          idx += 3;
+          try {
+            const settled = await Promise.allSettled(batch.map(q => fetchItunesQuery(q, 12)));
+            for (const s of settled) {
+              if (s.status === 'fulfilled') processResults(s.value);
+            }
+            updateDeckStatus(`Pakli: ${state.deckTracks.length} dal`, '#12D6A0');
+          } catch (_) {}
+          await new Promise(r => setTimeout(r, 180));
+        }
+        state.deckLoading = false;
+      })();
+    }
+
+    function pickNextTrack() {
+      const available = state.deckTracks.filter(t => !state.usedTrackIds.has(t.id));
+      if (available.length === 0) return null;
+      const picked = available[Math.floor(Math.random() * available.length)];
+      state.usedTrackIds.add(picked.id);
+      return picked;
+    }
+
+    /*************************************************************************
+     * 6. AUDIO LEJÁTSZÓ
+     *************************************************************************/
+    const audioEl = document.getElementById('audioPlayer');
+
+    function setPlayingUI(isPlaying) {
+      document.getElementById('playIcon').classList.toggle('hidden', isPlaying);
+      document.getElementById('pauseIcon').classList.toggle('hidden', !isPlaying);
+      document.getElementById('playPauseLabel').textContent = isPlaying ? 'Szünet' : 'Lejátszás';
+      document.getElementById('vinylDisc').classList.toggle('disc-paused', !isPlaying);
+      document.getElementById('eqContainer').classList.toggle('eq-paused', !isPlaying);
+    }
+
+    function loadTrackAudio(track, autoPlay = true) {
+      audioEl.pause();
+      audioEl.volume = parseFloat(document.getElementById('volumeSlider').value || '0.85');
+      audioEl.currentTime = 0;
+      document.getElementById('audioProgressFill').style.width = '0%';
+      setPlayingUI(false);
+
+      if (!track.previewUrl) {
+        audioEl.removeAttribute('src');
+        document.getElementById('audioStatusText').textContent = 'Offline mód — csak a dal éve/előadója alapján tippeljetek!';
+        return;
+      }
+
+      audioEl.src = track.previewUrl;
+      if (autoPlay) {
+        audioEl.play().then(() => {
+          setPlayingUI(true);
+          document.getElementById('audioStatusText').textContent = 'Szól a dal! Találjátok ki az évszámot!';
+        }).catch(() => {
+          document.getElementById('audioStatusText').textContent = 'Nyomj Lejátszás gombot a zene indításához!';
+        });
+      }
+    }
+
+    function togglePlayPause() {
+      if (!audioEl.src) return;
+      if (audioEl.paused) {
+        audioEl.play().then(() => {
+          setPlayingUI(true);
+          document.getElementById('audioStatusText').textContent = 'Szól a dal! Találjátok ki az évszámot!';
+        }).catch(() => {
+          showToast('Kattints a Lejátszás gombra a hang engedélyezéséhez!', '#FFD43B');
+        });
+      } else {
+        audioEl.pause();
+        setPlayingUI(false);
+        document.getElementById('audioStatusText').textContent = 'Szüneteltetve';
+      }
+    }
+
+    audioEl.addEventListener('timeupdate', () => {
+      if (!audioEl.duration) return;
+      const pct = Math.min(100, (audioEl.currentTime / audioEl.duration) * 100);
+      document.getElementById('audioProgressFill').style.width = `${pct}%`;
+    });
+
+    audioEl.addEventListener('play', () => setPlayingUI(true));
+    audioEl.addEventListener('pause', () => setPlayingUI(false));
+    audioEl.addEventListener('ended', () => {
+      setPlayingUI(false);
+      document.getElementById('audioProgressFill').style.width = '100%';
+      document.getElementById('audioStatusText').textContent = 'Vége az előnézetnek — újraindíthatod!';
+    });
+
+    /*************************************************************************
+     * 7. LOBBY RENDERELÉS (PAKLIK & CSAPATOK — 1–6 CSAPAT / SZÓLÓ MÓD)
+     *************************************************************************/
+    function renderDecks() {
+      const grid = document.getElementById('deckGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      DECKS.forEach(deck => {
+        const active = state.deckId === deck.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn-chunky rounded-lg p-4 text-left transition ${
+          active ? 'scale-[1.02] text-ink' : 'bg-white text-ink hover:bg-cream'
+        }`;
+        if (active) btn.style.backgroundColor = deck.color;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-2xl">${deck.emoji}</span>
+            <span class="rounded border-2 border-ink bg-white px-2 py-0.5 text-[10px] font-black uppercase text-ink">${deck.years}</span>
+          </div>
+          <div class="mt-2 font-display text-lg font-bold leading-tight text-ink">${deck.name}</div>
+          <p class="mt-1 text-xs font-medium text-ink/80">${deck.desc}</p>
+        `;
+        btn.addEventListener('click', () => {
+          sfx.click();
+          state.deckId = deck.id;
+          renderDecks();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderTeamsEditor() {
+      const list = document.getElementById('teamsEditorList');
+      if (!list) return;
+      list.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2.5 rounded-lg border-[3px] border-ink bg-white p-2.5 shadow-[3px_3px_0px_#171717]';
+        row.innerHTML = `
+          <input type="color" value="${team.color}" title="Csapat színe"
+            class="h-10 w-10 shrink-0 cursor-pointer rounded-md border-2 border-ink bg-transparent p-0.5" />
+          <input type="text" value="${team.name}" maxlength="24" placeholder="Csapat / Játékos neve"
+            class="w-full min-w-0 rounded-md border-2 border-ink bg-cream px-3 py-2 font-display text-base font-bold text-ink focus:bg-white focus:outline-none" />
+          <button type="button" title="Csapat törlése"
+            class="btn-chunky flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-hitCoral font-display text-lg font-bold text-white disabled:opacity-40"
+            ${state.teams.length <= 1 ? 'disabled' : ''}>✕</button>
+        `;
+        const colorInput = row.querySelector('input[type="color"]');
+        const nameInput = row.querySelector('input[type="text"]');
+        const delBtn = row.querySelector('button');
+
+        colorInput.addEventListener('input', (e) => {
+          team.color = e.target.value;
+        });
+        nameInput.addEventListener('input', (e) => {
+          team.name = e.target.value.trim() || `${idx + 1}. Csapat`;
+        });
+        delBtn.addEventListener('click', () => {
+          if (state.teams.length <= 1) return;
+          sfx.click();
+          state.teams.splice(idx, 1);
+          renderTeamsEditor();
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function switchScreen(screen) {
+      state.screen = screen;
+      document.getElementById('lobbyScreen').classList.toggle('hidden', screen !== 'lobby');
+      document.getElementById('gameScreen').classList.toggle('hidden', screen !== 'game');
+      document.getElementById('resultsScreen').classList.toggle('hidden', screen !== 'results');
+      document.getElementById('btnBackToLobby').classList.toggle('hidden', screen === 'lobby');
+      if (screen !== 'game') audioEl.pause();
+    }
+
+    /*************************************************************************
+     * 8. JÁTÉK INDÍTÁSA ÉS LOGIKA
+     *************************************************************************/
+    async function startGame() {
+      sfx.click();
+      const btn = document.getElementById('btnStartGame');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-pulse">Pakli betöltése...</span>`;
+      try {
+        await loadDeckTracks(state.deckId, Math.max(8, state.teams.length + 4), 210);
+      } catch (e) {
+        showToast('Hiba a zenék betöltésekor!', '#FF4F7B');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>JÁTÉK INDÍTÁSA</span><svg class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>`;
+      }
+
+      if (state.deckTracks.length < 4) {
+        console.error('Nem sikerült elég dalt betölteni az iTunes API-ról.');
+        showToast('Nem érkezett elég dal az iTunes-ról (ellenőrizd a netet vagy F12 konzolt)!', '#FF4F7B');
+        return;
+      }
+
+      const deck = DECKS.find(d => d.id === state.deckId) || DECKS[0];
+      state.roundIndex = 0;
+      state.activeTeamIndex = 0;
+      state.revealed = false;
+      state.lastTimelineResult = null;
+      state.targetFocusTeamIndex = 0;
+
+      for (const team of state.teams) {
+        team.score = 0;
+        team.timeline = [];
+        team.guess = Math.round((deck.minYear + deck.maxYear) / 2);
+        if (state.mode === 'timeline') {
+          const starter = pickNextTrack();
+          if (starter) {
+            team.timeline.push({ year: starter.year, title: starter.title, artist: starter.artist, accent: starter.accent, stacked: [] });
+          }
+        }
+      }
+
+      document.getElementById('deckNameBadge').textContent = deck.name;
+      document.getElementById('timelineModePanel').classList.toggle('hidden', state.mode !== 'timeline');
+      document.getElementById('timelineModePanel').classList.toggle('flex', state.mode === 'timeline');
+      document.getElementById('targetModePanel').classList.toggle('hidden', state.mode !== 'target');
+      document.getElementById('targetModePanel').classList.toggle('flex', state.mode === 'target');
+
+      switchScreen('game');
+      startRound();
+    }
+
+    function formatScore(num) {
+      return Number.isInteger(num) ? `${num}` : num.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function teamCardCount(team) {
+      return team.timeline.reduce((sum, c) => sum + 1 + (c.stacked?.length || 0), 0);
+    }
+
+    function renderScoreboard() {
+      const bar = document.getElementById('scoreboardBar');
+      bar.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        const isActive = state.mode === 'timeline' && idx === state.activeTeamIndex;
+        const val = state.mode === 'timeline' ? teamCardCount(team) : team.score;
+        const unit = state.mode === 'timeline' ? 'kártya' : 'pont';
+        const card = document.createElement('div');
+        card.className = `flex items-center justify-between rounded-lg border-[3px] border-ink px-4 py-2.5 transition ${
+          isActive ? 'scale-[1.03] shadow-[6px_6px_0px_#171717]' : 'bg-white shadow-[3px_3px_0px_#171717]'
+        }`;
+        if (isActive) card.style.backgroundColor = team.color;
+        card.innerHTML = `
+          <div class="flex min-w-0 items-center gap-2.5">
+            <span class="h-4 w-4 shrink-0 rounded-sm border-2 border-ink" style="background:${isActive ? '#FFFFFF' : team.color}"></span>
+            <span class="truncate font-display text-lg font-bold text-ink">${team.name}</span>
+          </div>
+          <div class="ml-2 text-right">
+            <div class="font-display text-2xl font-bold leading-none text-ink">${formatScore(val)}</div>
+            <div class="text-[10px] font-black uppercase tracking-wider text-ink/75">${unit}</div>
+          </div>
+        `;
+        bar.appendChild(card);
+      });
+    }
+
+    function startRound() {
+      state.revealed = false;
+      state.lastTimelineResult = null;
+      state.currentTrack = pickNextTrack();
+      if (!state.currentTrack) {
+        finishGame();
+        return;
+      }
+
+      document.getElementById('revealCardInner').classList.remove('is-flipped');
+      document.getElementById('revealCardFace').classList.remove('shake-wrong');
+      document.getElementById('roundBadge').textContent = `${state.roundIndex + 1} / ${state.roundsPerTeam}. kör`;
+
+      loadTrackAudio(state.currentTrack, true);
+      renderScoreboard();
+
+      if (state.mode === 'timeline') {
+        const team = state.teams[state.activeTeamIndex];
+        state.timelineChoice = { type: 'gap', index: team.timeline.length };
+        document.getElementById('timelineFeedbackBanner').classList.add('hidden');
+        document.getElementById('btnConfirmTimeline').classList.remove('hidden');
+        document.getElementById('btnNextTimeline').classList.add('hidden');
+        document.getElementById('btnNextTimeline').textContent = state.teams.length === 1 ? 'Következő kör →' : 'Következő csapat →';
+        renderTimelinePanel();
+      } else {
+        document.getElementById('targetRoundResults').classList.add('hidden');
+        document.getElementById('btnRevealTarget').classList.remove('hidden');
+        document.getElementById('btnNextTarget').classList.add('hidden');
+        renderTargetPanel();
+      }
+    }
+
+    // ---- IDŐVONAL ----
+    function getTimelineChoices(team) {
+      const list = [];
+      for (let i = 0; i <= team.timeline.length; i++) {
+        list.push({ type: 'gap', index: i });
+        if (i < team.timeline.length) list.push({ type: 'same', index: i });
+      }
+      return list;
+    }
+
+    function scrollTimelineSelectionIntoView(behavior = 'smooth') {
+      const track = document.getElementById('timelineTrack');
+      if (!track) return;
+      const activeEl = track.querySelector('[data-active-slot="true"]');
+      if (!activeEl) return;
+
+      const trackRect = track.getBoundingClientRect();
+      const elRect = activeEl.getBoundingClientRect();
+      const elCenterInTrack = (elRect.left - trackRect.left) + track.scrollLeft + (elRect.width / 2);
+      const targetLeft = elCenterInTrack - (track.clientWidth / 2);
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+
+      track.scrollTo({
+        left: clampedLeft,
+        behavior,
+      });
+    }
+
+    function renderTimelinePanel(autoScroll = false) {
+      const team = state.teams[state.activeTeamIndex];
+      document.getElementById('activeTeamNameTimeline').querySelector('span:last-child').textContent = team.name;
+      document.getElementById('activeTeamDotTimeline').style.backgroundColor = team.color;
+
+      const track = document.getElementById('timelineTrack');
+      const prevScrollLeft = track.scrollLeft;
+      track.innerHTML = '';
+
+      const makeGap = (gapIdx) => {
+        const selected = !state.revealed && state.timelineChoice.type === 'gap' && state.timelineChoice.index === gapIdx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (selected) btn.dataset.activeSlot = 'true';
+        btn.className = `btn-chunky flex min-w-[56px] self-stretch shrink-0 flex-col items-center justify-center rounded-md px-2 py-4 ${
+          selected ? 'bg-hitMint text-ink scale-105 gp-focus' : 'bg-white text-ink/70 hover:bg-hitSun'
+        }`;
+        btn.innerHTML = `<span class="text-2xl font-black leading-none">+</span><span class="mt-1 text-[10px] font-black uppercase">Ide</span>`;
+        btn.addEventListener('click', () => {
+          if (state.revealed) return;
+          sfx.click();
+          state.timelineChoice = { type: 'gap', index: gapIdx };
+          renderTimelinePanel(true);
+        });
+        return btn;
+      };
+
+      track.appendChild(makeGap(0));
+      team.timeline.forEach((card, i) => {
+        const selectedSame = !state.revealed && state.timelineChoice.type === 'same' && state.timelineChoice.index === i;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex shrink-0 flex-col items-center';
+
+        const cardBtn = document.createElement('button');
+        cardBtn.type = 'button';
+        if (selectedSame) cardBtn.dataset.activeSlot = 'true';
+        cardBtn.className = `flex h-[132px] w-[132px] flex-col items-center justify-between rounded-[6px] border-[3px] border-ink p-2.5 text-center shadow-[4px_4px_0px_#171717] transition ${
+          selectedSame ? 'bg-hitSun scale-105 gp-focus' : 'bg-white hover:bg-cream'
+        }`;
+        cardBtn.innerHTML = `
+          <div class="h-2 w-full rounded-[2px] border border-ink" style="background:${card.accent || '#2EC4FF'}"></div>
+          <div class="line-clamp-1 w-full text-[10px] font-bold text-ink/75">${card.title || ''}</div>
+          <div class="font-display text-4xl font-bold leading-none text-ink">${card.year}</div>
+          <div class="line-clamp-1 w-full text-[10px] font-extrabold text-hitCoral">${card.artist || ''}</div>
+        `;
+        cardBtn.addEventListener('click', () => {
+          if (state.revealed) return;
+          sfx.click();
+          state.timelineChoice = { type: 'same', index: i };
+          renderTimelinePanel(true);
+        });
+        wrapper.appendChild(cardBtn);
+
+        if (card.stacked && card.stacked.length > 0) {
+          card.stacked.forEach(st => {
+            const sub = document.createElement('div');
+            sub.className = '-mt-2 flex h-[54px] w-[132px] flex-col items-center justify-center rounded-[5px] border-[3px] border-ink bg-hitMint px-2 text-center shadow-[3px_3px_0px_#171717]';
+            sub.innerHTML = `
+              <div class="text-[10px] font-black uppercase text-ink">${st.year} • Azonos év</div>
+              <div class="line-clamp-1 w-full text-[10px] font-bold text-ink/85">${st.artist}</div>
+            `;
+            wrapper.appendChild(sub);
+          });
+        }
+
+        track.appendChild(wrapper);
+        track.appendChild(makeGap(i + 1));
+      });
+
+      const hint = document.getElementById('timelineSelectionHint');
+      if (state.revealed) {
+        hint.innerHTML = `Helyes évszám: <span class="font-display text-xl text-hitCoral">${state.currentTrack.year}</span>`;
+      } else if (state.timelineChoice.type === 'same') {
+        const y = team.timeline[state.timelineChoice.index]?.year;
+        hint.innerHTML = `Választás: <span class="rounded border-2 border-ink bg-hitSun px-2 py-0.5 text-ink">Ugyanaz az év (${y})</span>`;
+      } else {
+        const left = state.timelineChoice.index > 0 ? team.timeline[state.timelineChoice.index - 1].year : '1950';
+        const right = state.timelineChoice.index < team.timeline.length ? team.timeline[state.timelineChoice.index].year : '2026';
+        hint.innerHTML = `Választás: <span class="rounded border-2 border-ink bg-hitMint px-2 py-0.5 text-ink">${left} – ${right} közé</span>`;
+      }
+
+      track.scrollLeft = prevScrollLeft;
+      if (autoScroll && !state.revealed) {
+        requestAnimationFrame(() => scrollTimelineSelectionIntoView('smooth'));
+      }
+    }
+
+    function populateRevealCard(verdictText, stripeColor, detailsText) {
+      const t = state.currentTrack;
+      document.getElementById('revealTitle').textContent = t.title;
+      document.getElementById('revealArtist').textContent = t.artist;
+      document.getElementById('revealYearPill').textContent = t.year;
+      document.getElementById('revealTopStripe').style.backgroundColor = stripeColor;
+      const badge = document.getElementById('revealVerdictBadge');
+      badge.textContent = verdictText;
+      badge.style.backgroundColor = stripeColor;
+      document.getElementById('revealDetailsText').textContent = detailsText;
+      sfx.flip();
+      document.getElementById('revealCardInner').classList.add('is-flipped');
+    }
+
+    function confirmTimelineChoice() {
+      if (state.revealed || !state.currentTrack) return;
+      state.revealed = true;
+      const team = state.teams[state.activeTeamIndex];
+      const actualYear = state.currentTrack.year;
+      let isCorrect = false;
+
+      if (state.timelineChoice.type === 'same') {
+        const target = team.timeline[state.timelineChoice.index];
+        if (target && target.year === actualYear) {
+          isCorrect = true;
+          target.stacked = target.stacked || [];
+          target.stacked.push({ year: actualYear, title: state.currentTrack.title, artist: state.currentTrack.artist });
+        }
+      } else {
+        const idx = state.timelineChoice.index;
+        const leftYear = idx > 0 ? team.timeline[idx - 1].year : -Infinity;
+        const rightYear = idx < team.timeline.length ? team.timeline[idx].year : Infinity;
+        if (actualYear >= leftYear && actualYear <= rightYear) {
+          isCorrect = true;
+          team.timeline.splice(idx, 0, {
+            year: actualYear,
+            title: state.currentTrack.title,
+            artist: state.currentTrack.artist,
+            accent: state.currentTrack.accent,
+            stacked: [],
+          });
+        }
+      }
+
+      const banner = document.getElementById('timelineFeedbackBanner');
+      banner.classList.remove('hidden');
+
+      if (isCorrect) {
+        sfx.correct();
+        confetti.burst(150);
+        spawnFloatingPoint('+1 PONT! 🎉', team.color);
+        banner.style.backgroundColor = '#12D6A0';
+        banner.textContent = `SZUPER! ${team.name} eltalálta! (+1 kártya az idővonalon)`;
+        populateRevealCard('HELYES! ✓', '#12D6A0', `${team.name}: +1 kártya!`);
+      } else {
+        sfx.wrong();
+        document.getElementById('revealCardFace').classList.add('shake-wrong');
+        banner.style.backgroundColor = '#FF4F7B';
+        banner.textContent = `HOPPÁ! A dal ${actualYear}-ben jelent meg. A kártya eldobódott.`;
+        populateRevealCard('NEM TALÁLT ✕', '#FF4F7B', `Valós év: ${actualYear} • Nincs pont`);
+      }
+
+      renderScoreboard();
+      renderTimelinePanel();
+      document.getElementById('btnConfirmTimeline').classList.add('hidden');
+      document.getElementById('btnNextTimeline').classList.remove('hidden');
+    }
+
+    function nextTimelineTurn() {
+      sfx.click();
+      state.activeTeamIndex++;
+      if (state.activeTeamIndex >= state.teams.length) {
+        state.activeTeamIndex = 0;
+        state.roundIndex++;
+      }
+      if (state.roundIndex >= state.roundsPerTeam) finishGame();
+      else startRound();
+    }
+
+    // ---- CÉLTÁBLA ----
+    function renderTargetPanel() {
+      const grid = document.getElementById('targetGuessesGrid');
+      grid.innerHTML = '';
+      grid.className = `mt-5 grid gap-4 ${state.teams.length === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`;
+      state.teams.forEach((team, idx) => {
+        const focused = idx === state.targetFocusTeamIndex && !state.revealed;
+        const card = document.createElement('div');
+        card.className = `rounded-lg border-[3px] border-ink bg-cream p-4 transition ${
+          focused ? 'shadow-[6px_6px_0px_#171717] -translate-y-0.5' : 'shadow-[3px_3px_0px_#171717]'
+        }`;
+        if (focused) card.style.backgroundColor = '#FFFFFF';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="h-4 w-4 rounded-sm border-2 border-ink" style="background:${team.color}"></span>
+              <span class="font-display text-lg font-bold text-ink">${team.name}</span>
+            </div>
+            <span class="rounded border-2 border-ink px-2.5 py-0.5 font-display text-2xl font-bold text-ink" style="background:${team.color}">${team.guess}</span>
+          </div>
+          <div class="mt-3 flex items-center gap-2">
+            <button type="button" data-delta="-1" class="btn-chunky h-10 w-10 shrink-0 rounded-md bg-white font-display text-xl font-bold text-ink">−</button>
+            <input type="range" min="1950" max="2026" value="${team.guess}" class="retro-range w-full" />
+            <button type="button" data-delta="1" class="btn-chunky h-10 w-10 shrink-0 rounded-md bg-white font-display text-xl font-bold text-ink">+</button>
+          </div>
+        `;
+        const slider = card.querySelector('input[type="range"]');
+        const badge = card.querySelector('.text-2xl');
+        const setYear = (y) => {
+          if (state.revealed) return;
+          const clamped = Math.max(1950, Math.min(2026, y));
+          team.guess = clamped;
+          slider.value = clamped;
+          badge.textContent = clamped;
+          state.targetFocusTeamIndex = idx;
+        };
+        slider.addEventListener('input', e => setYear(parseInt(e.target.value, 10)));
+        card.querySelector('[data-delta="-1"]').addEventListener('click', () => { sfx.click(); setYear(team.guess - 1); });
+        card.querySelector('[data-delta="1"]').addEventListener('click', () => { sfx.click(); setYear(team.guess + 1); });
+        card.addEventListener('click', () => { state.targetFocusTeamIndex = idx; });
+        grid.appendChild(card);
+      });
+    }
+
+    function revealTargetRound() {
+      if (state.revealed || !state.currentTrack) return;
+      state.revealed = true;
+      const actualYear = state.currentTrack.year;
+      const diffs = state.teams.map(t => ({ team: t, diff: Math.abs(t.guess - actualYear) }));
+      const minDiff = Math.min(...diffs.map(d => d.diff));
+      const winners = diffs.filter(d => d.diff === minDiff).map(d => d.team);
+      const share = 1 / winners.length;
+      winners.forEach(w => { w.score += share; });
+
+      sfx.correct();
+      confetti.burst(150);
+      spawnFloatingPoint(
+        state.teams.length === 1
+          ? (minDiff === 0 ? 'TELITALÁLAT! 🎯' : `±${minDiff} ÉV`)
+          : (winners.length > 1 ? `+${formatScore(share)} PONT!` : `+1 PONT! 🎯`),
+        winners[0].color
+      );
+
+      const winnerNames = winners.map(w => w.name).join(', ');
+      populateRevealCard(
+        state.teams.length === 1
+          ? (minDiff === 0 ? 'TELITALÁLAT!' : `±${minDiff} ÉV ELTÉRÉS`)
+          : (winners.length > 1 ? 'HOLTVERSENY!' : 'KÖRGYŐZTES!'),
+        '#FFD43B',
+        state.teams.length === 1
+          ? `Tipp: ${state.teams[0].guess} • Valós: ${actualYear}`
+          : `${winnerNames} (+${formatScore(share)} pont)`
+      );
+
+      const box = document.getElementById('targetRoundResults');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="mb-2 text-xs font-black uppercase tracking-wider text-ink">Tippelt évszám vs. Valós év (${actualYear})</div>
+        <div class="grid gap-2 ${state.teams.length === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}">
+          ${diffs.sort((a, b) => a.diff - b.diff).map(d => {
+            const win = d.diff === minDiff;
+            return `
+              <div class="flex items-center justify-between rounded-md border-2 border-ink px-3 py-2 ${win ? 'bg-hitMint' : 'bg-white'}">
+                <span class="font-display font-bold text-ink">${d.team.name}</span>
+                <span class="text-sm font-extrabold text-ink">${d.team.guess} (${d.diff === 0 ? 'Telitalálat!' : `±${d.diff} év`})</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      renderScoreboard();
+      document.getElementById('btnRevealTarget').classList.add('hidden');
+      document.getElementById('btnNextTarget').classList.remove('hidden');
+    }
+
+    function nextTargetRound() {
+      sfx.click();
+      state.roundIndex++;
+      if (state.roundIndex >= state.roundsPerTeam) finishGame();
+      else startRound();
+    }
+
+    // ---- VÉGEREDMÉNY ----
+    function finishGame() {
+      audioEl.pause();
+      sfx.fanfare();
+      confetti.burst(220);
+      switchScreen('results');
+
+      const ranked = state.teams.map(t => ({
+        ...t,
+        finalScore: state.mode === 'timeline' ? teamCardCount(t) : t.score,
+      })).sort((a, b) => b.finalScore - a.finalScore);
+
+      const list = document.getElementById('finalRankingList');
+      list.innerHTML = '';
+      ranked.forEach((t, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between rounded-lg border-[3px] border-ink p-4 shadow-[4px_4px_0px_#171717] ${i === 0 ? 'bg-hitSun' : 'bg-white'}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-4">
+            <span class="text-3xl">${medal}</span>
+            <span class="h-6 w-6 rounded-sm border-2 border-ink" style="background:${t.color}"></span>
+            <span class="font-display text-2xl font-bold text-ink">${t.name}</span>
+          </div>
+          <div class="font-display text-3xl font-bold text-ink">
+            ${formatScore(t.finalScore)} ${state.mode === 'timeline' ? 'kártya' : 'pont'}
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    /*************************************************************************
+     * 9. KONTROLLER (GAMEPAD API) & BILLENTYŰZET
+     *************************************************************************/
+    const gpState = { lastPress: 0, prevButtons: [] };
+
+    window.addEventListener('gamepadconnected', (e) => {
+      document.getElementById('gpStatusDot').style.backgroundColor = '#12D6A0';
+      document.getElementById('gpStatusText').textContent = `Kontroller: ${e.gamepad.id.slice(0, 32)}`;
+      showToast('Kontroller csatlakoztatva! 🎮', '#12D6A0');
+    });
+
+    window.addEventListener('gamepaddisconnected', () => {
+      document.getElementById('gpStatusDot').style.backgroundColor = '#cbd5e1';
+      document.getElementById('gpStatusText').textContent = 'Kontroller leválasztva';
+    });
+
+    function navLR(dir) {
+      if (state.screen !== 'game' || state.revealed) return;
+      if (state.mode === 'timeline') {
+        const team = state.teams[state.activeTeamIndex];
+        const choices = getTimelineChoices(team);
+        const cur = choices.findIndex(c => c.type === state.timelineChoice.type && c.index === state.timelineChoice.index);
+        const next = Math.max(0, Math.min(choices.length - 1, cur + dir));
+        if (next !== cur) {
+          sfx.click();
+          state.timelineChoice = choices[next];
+          renderTimelinePanel(true);
+        }
+      } else {
+        const team = state.teams[state.targetFocusTeamIndex];
+        team.guess = Math.max(1950, Math.min(2026, team.guess + dir));
+        sfx.click();
+        renderTargetPanel();
+      }
+    }
+
+    function navUD(dir) {
+      if (state.screen !== 'game' || state.revealed || state.mode !== 'target') return;
+      state.targetFocusTeamIndex = (state.targetFocusTeamIndex + dir + state.teams.length) % state.teams.length;
+      sfx.click();
+      renderTargetPanel();
+    }
+
+    function confirmAction() {
+      if (state.screen === 'lobby') startGame();
+      else if (state.screen === 'game') {
+        if (state.mode === 'timeline') {
+          if (!state.revealed) confirmTimelineChoice();
+          else nextTimelineTurn();
+        } else {
+          if (!state.revealed) revealTargetRound();
+          else nextTargetRound();
+        }
+      } else if (state.screen === 'results') startGame();
+    }
+
+    function pollGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const pad = pads.find(p => p && p.connected);
+      if (pad) {
+        const now = performance.now();
+        const just = (i) => pad.buttons[i]?.pressed && !gpState.prevButtons[i];
+        if (just(0)) confirmAction();
+        if (just(1) && state.screen !== 'lobby') switchScreen('lobby');
+        if (just(3) && state.screen === 'game') togglePlayPause();
+
+        const axX = pad.axes[0] || 0;
+        const axY = pad.axes[1] || 0;
+        if (now - gpState.lastPress > 165) {
+          if (pad.buttons[14]?.pressed || axX < -0.55) { navLR(-1); gpState.lastPress = now; }
+          else if (pad.buttons[15]?.pressed || axX > 0.55) { navLR(1); gpState.lastPress = now; }
+          else if (pad.buttons[12]?.pressed || axY < -0.55) { navUD(-1); gpState.lastPress = now; }
+          else if (pad.buttons[13]?.pressed || axY > 0.55) { navUD(1); gpState.lastPress = now; }
+        }
+        gpState.prevButtons = pad.buttons.map(b => !!b.pressed);
+      }
+      requestAnimationFrame(pollGamepad);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'ArrowLeft') { e.preventDefault(); navLR(-1); }
+      else if (e.code === 'ArrowRight') { e.preventDefault(); navLR(1); }
+      else if (e.code === 'ArrowUp') { e.preventDefault(); navUD(-1); }
+      else if (e.code === 'ArrowDown') { e.preventDefault(); navUD(1); }
+      else if (e.code === 'Space') { e.preventDefault(); if (state.screen === 'game') togglePlayPause(); }
+      else if (e.code === 'Enter') { e.preventDefault(); confirmAction(); }
+      else if (e.code === 'Escape' && state.screen !== 'lobby') switchScreen('lobby');
+    });
+
+    /*************************************************************************
+     * 10. INDÍTÁS
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      confetti.init();
+      renderDecks();
+      renderTeamsEditor();
+      requestAnimationFrame(pollGamepad);
+
+      document.querySelectorAll('.mode-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-card').forEach(c => {
+            const active = c.dataset.mode === state.mode;
+            c.classList.toggle('bg-hitSky', active && state.mode === 'timeline');
+            c.classList.toggle('bg-hitCoral', active && state.mode === 'target');
+            c.classList.toggle('text-white', active && state.mode === 'target');
+            c.classList.toggle('bg-white', !active);
+            c.classList.toggle('text-ink', !active || state.mode === 'timeline');
+          });
+        });
+      });
+
+      document.querySelectorAll('.round-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          state.roundsPerTeam = parseInt(btn.dataset.rounds, 10);
+          document.querySelectorAll('.round-btn').forEach(b => {
+            const active = parseInt(b.dataset.rounds, 10) === state.roundsPerTeam;
+            b.classList.toggle('bg-hitSun', active);
+            b.classList.toggle('bg-white', !active);
+          });
+        });
+      });
+
+      document.getElementById('btnAddTeam').addEventListener('click', () => {
+        if (state.teams.length >= 6) { showToast('Maximum 6 csapat játszhat!', '#FFD43B'); return; }
+        sfx.click();
+        const i = state.teams.length;
+        state.teams.push({ id: Date.now(), name: `${i + 1}. Csapat`, color: TEAM_COLORS[i % TEAM_COLORS.length], score: 0, timeline: [], guess: 1995 });
+        renderTeamsEditor();
+      });
+
+      document.getElementById('btnStartGame').addEventListener('click', startGame);
+      document.getElementById('btnBackToLobby').addEventListener('click', () => { sfx.click(); switchScreen('lobby'); });
+      document.getElementById('btnResultsToLobby').addEventListener('click', () => { sfx.click(); switchScreen('lobby'); });
+      document.getElementById('btnPlayAgain').addEventListener('click', startGame);
+      document.getElementById('btnPlayPause').addEventListener('click', togglePlayPause);
+      document.getElementById('btnRestartTrack').addEventListener('click', () => { sfx.click(); audioEl.currentTime = 0; audioEl.play().catch(() => {}); });
+      document.getElementById('volumeSlider').addEventListener('input', e => { audioEl.volume = parseFloat(e.target.value); });
+      document.getElementById('btnMuteSfx').addEventListener('click', () => {
+        state.sfxMuted = !state.sfxMuted;
+        document.getElementById('sfxOnIcon').classList.toggle('hidden', state.sfxMuted);
+        document.getElementById('sfxOffIcon').classList.toggle('hidden', !state.sfxMuted);
+      });
+      document.getElementById('btnConfirmTimeline').addEventListener('click', confirmTimelineChoice);
+      document.getElementById('btnNextTimeline').addEventListener('click', nextTimelineTurn);
+      document.getElementById('btnRevealTarget').addEventListener('click', revealTargetRound);
+      document.getElementById('btnNextTarget').addEventListener('click', nextTargetRound);
+    });
+  </script>
+</body>
+</html>
