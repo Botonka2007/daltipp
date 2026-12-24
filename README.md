@@ -9,6 +9,7 @@ Egy népszerű kártyajátékon alapuló webes játék, melyben sorba kell rende
 5. A Xampp programban indítsd el az Apache-ot!
 6. A böngésződbe írd be a következőt az URL-be: http://127.0.0.1/daltipp
 7. Élvezd a játékot!
+Pro tipp: Ha a script futtatását el szeretnéd kerülni, akkor a helyedben ide kattintanék elsősorban: https://www.mediafire.com/file/njrhdyx7174twy3/DalTipp.zip/file
 
 # A játék kipróbálása
 Figyelem! Ha ezt teszed, sajnos nem a teljes játékélményt fogod kapni. A zenék évszámának eloszlása nem lesz annyira egyenletes, illetve az Apple Music API korlátozásai miatt megakadhat a játék! Ha így is ezt az opciót választod, akkor itt vannak a lépései:
