@@ -1,7 +1,7 @@
-DalTipp
+# DalTipp
 Egy népszerű kártyajátékon alapuló webes játék, amelyben zenéket kell sorba rendezni a kiadásuk éve alapján. Két játékmódot tartalmaz: az egyikben a játékosok vagy csapatok az első helyért versenyeznek a zeneszámok korának megtippelésével, a másikban pedig egy idővonalon kell sorba rendezniük a számokat. A projektet 100%-ban a Google Gemini generálta.
 
-Telepítés (ajánlott)
+# Telepítés (ajánlott)
 1. Telepítsd a XAMPP (https://www.apachefriends.org/download.html) és a Python (https://www.python.org/downloads) programokat!
 2. A XAMPP-ban kattints az Apache felirat melletti 📂 Explorer gombra, majd nyisd meg a htdocs mappát!
 3. Itt hozz létre egy daltipp (vagy tetszőleges nevű) mappát, majd másold bele az index.html és a script.py fájlt!
